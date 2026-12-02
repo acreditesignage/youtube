@@ -21,3 +21,6 @@ Loader inicial não bloqueante; skeletons durante a busca e troca de categoria; 
 
 ## v0.8 — Louvores cantados em português
 14 salmos cantados da Comissão Brasileira de Salmodia (CC0 1.0, https://salterio.com.br/), com links MP3 oficiais e créditos. Catálogo de 280 faixas (266 instrumentais + 14 cantadas), categoria vocal e filtro instrumental. A função de reprodução permanece idêntica à v0.7 validada no iPhone. As gravações continuam hospedadas em seus publicadores. O catálogo de artistas contemporâneos ainda é experimental.
+
+## v0.9 — Louvores em vídeo
+Seção separada com seleção de vídeos, busca local, favoritos e links para pesquisa no YouTube. Incorporação pelo player oficial, sem extração de áudio, sem ocultar o vídeo ou seus controles, sem prometer reprodução em segundo plano. O catálogo MP3 continua independente, preservado da versão anterior. Inspiração funcional: Video Lite (navegador nativo para iOS); não foi copiado código proprietário.
