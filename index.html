@@ -118,6 +118,7 @@ select{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(
   </form>
 </dialog>
 <script src="./catalog-v11.js"></script>
+<script src="./vendor/fflate-0.8.2.js"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -155,7 +156,7 @@ function hymnSearch(query,selected){
     return terms.every(term=>words.includes(term));
   });
 }
-function approved(t){return !!t&&(t.source==='test'||t.source==='local'||t.source==='link'||t.source==='hymn'||t.worship===true||isWorship(t))}
+function approved(t){return !!t&&!String(t.id).startsWith('ipb:canta:')&&(t.source==='test'||t.source==='local'||t.source==='link'||t.source==='hymn'||t.worship===true||isWorship(t))}
 
 const read=(k,def)=>{try{return JSON.parse(localStorage.getItem(k))??def}catch{return def}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
@@ -163,6 +164,7 @@ let favorites=read('am-favorites',[]),links=read('am-links',[]),local=[],catalog
 let buffering=false,bufferTimer=null,playerMessage='',playerError=false,pendingStart=0,retryCurrent=false;
 let streamAbort=null;
 const failedTracks=new Set();
+const MAX_CONSECUTIVE_FAILURES=5;
 const resolvedStreams=new Map();let recoveringLate=false;const VERSION='1.1.0';
 function validAudioURL(value){try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null}catch{return null}}
 function streamEndpoint(t){const u=new URL(API+'/tracks/'+encodeURIComponent(t.trackId)+'/stream',location.origin);u.searchParams.set('app_name',APP);return u}
@@ -404,7 +406,7 @@ function recoverPlayback(t,resumeAt,error){
   }
   failedTracks.add(t.id);
   const index=queue.findIndex(item=>item.id===t.id);
-  if(index!==-1){
+  if(index!==-1&&failedTracks.size<MAX_CONSECUTIVE_FAILURES){
     const upcoming=[...queue.slice(index+1),...queue.slice(0,index)];
     const available=upcoming.filter(item=>!failedTracks.has(item.id)&&(online||item.source==='local'));
     if(available.length){
@@ -501,17 +503,53 @@ async function zipDirectory(file){
  p=next;}
  return entries;
 }
+async function inflateZip(data,append){
+  let stream;
+  try{stream=data.stream().pipeThrough(new DecompressionStream('deflate-raw'))}catch{
+    if(!globalThis.fflate?.Inflate)throw Error('Não foi possível abrir o ZIP comprimido.');
+    const decoder=new fflate.Inflate(append);
+    const chunkSize=16*1024;
+    for(let offset=0;offset<data.size;offset+=chunkSize){
+      const end=Math.min(offset+chunkSize,data.size);
+      decoder.push(new Uint8Array(await data.slice(offset,end).arrayBuffer()),end===data.size);
+    }
+    return;
+  }
+  const reader=stream.getReader();
+  try{
+    for(;;){
+      const {done,value}=await reader.read();
+      if(done)break;
+      append(value);
+    }
+  }catch(error){
+    await reader.cancel().catch(()=>{});
+    throw error;
+  }finally{
+    reader.releaseLock();
+  }
+}
 async function zipAudio(file,entry){
- if((entry.flags&1)||![0,8].includes(entry.method))throw Error('Entrada ZIP criptografada ou compressão não suportada.');
- if(entry.uncompressed<=0||entry.uncompressed>MAX_TRACK||entry.compressed>MAX_TRACK||entry.offset+30>file.size)throw Error('Faixa maior que 64 MB ou inválida.');
- const header=new DataView(await file.slice(entry.offset,entry.offset+30).arrayBuffer());if(header.getUint32(0,true)!==0x04034b50)throw Error('Cabeçalho ZIP inválido.');
- const from=entry.offset+30+header.getUint16(26,true)+header.getUint16(28,true);if(from+entry.compressed>file.size)throw Error('Faixa ZIP incompleta.');
- const data=file.slice(from,from+entry.compressed);let parts=[],crc=0xffffffff;
- if(entry.method===0){if(data.size!==entry.uncompressed)throw Error('Tamanho da faixa incorreto.');parts=[data];crc=zipCRC(new Uint8Array(await data.arrayBuffer()),crc)}
- else{let stream;try{stream=data.stream().pipeThrough(new DecompressionStream('deflate-raw'))}catch{throw Error('Este navegador não abre ZIP comprimido; extraia no app Arquivos e importe os MP3.')}
- const reader=stream.getReader();let total=0;try{for(;;){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>entry.uncompressed||total>MAX_TRACK)throw Error('Faixa ZIP inválida.');parts.push(value);crc=zipCRC(value,crc)}if(total!==entry.uncompressed)throw Error('Faixa ZIP incompleta.')}catch(e){await reader.cancel().catch(()=>{});throw e}}
- if(((crc^0xffffffff)>>>0)!==entry.crc)throw Error('A faixa está corrompida no ZIP.');
- return new Blob(parts,{type:audioType(entry.name)});
+  if((entry.flags&1)||![0,8].includes(entry.method))throw Error('Entrada ZIP criptografada ou compressão não suportada.');
+  if(entry.uncompressed<=0||entry.uncompressed>MAX_TRACK||entry.compressed>MAX_TRACK||entry.offset+30>file.size)throw Error('Faixa maior que 64 MB ou inválida.');
+  const header=new DataView(await file.slice(entry.offset,entry.offset+30).arrayBuffer());
+  if(header.getUint32(0,true)!==0x04034b50)throw Error('Cabeçalho ZIP inválido.');
+  const from=entry.offset+30+header.getUint16(26,true)+header.getUint16(28,true);
+  if(from+entry.compressed>file.size)throw Error('Faixa ZIP incompleta.');
+  const data=file.slice(from,from+entry.compressed);
+  const parts=[];
+  let crc=0xffffffff,total=0;
+  function append(bytes){
+    total+=bytes.byteLength;
+    if(total>entry.uncompressed)throw Error('Faixa ZIP inválida.');
+    crc=zipCRC(bytes,crc);
+    parts.push(bytes);
+  }
+  if(entry.method===0)append(new Uint8Array(await data.arrayBuffer()));
+  else await inflateZip(data,append);
+  if(total!==entry.uncompressed)throw Error('Faixa ZIP incompleta.');
+  if(((crc^0xffffffff)>>>0)!==entry.crc)throw Error('A faixa está corrompida no ZIP.');
+  return new Blob(parts,{type:audioType(entry.name)});
 }
 async function importAudioBatch(files){
  const ids=new Set(await dbOp('readonly',store=>store.getAllKeys()));

@@ -55,5 +55,7 @@ test('a versão e os arquivos da PWA estão sincronizados', () => {
     assert.ok(worker.includes("'"+icon.src+"'"));
     assert.ok(fs.existsSync(path.join(root, icon.src)));
   }
+  assert.ok(worker.includes("'./vendor/fflate-0.8.2.js'"));
+  assert.ok(fs.existsSync(path.join(root, 'vendor/fflate-0.8.2.js')));
   assert.ok(!worker.includes('/media/salmos/'));
 });

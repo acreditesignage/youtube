@@ -1,7 +1,7 @@
 const CACHE = 'acredite-music-v1.1.0';
 const ROOT = new URL(self.registration.scope);
 const CORE = [
-  './', './index.html', './catalog-v11.js', './manifest.webmanifest', './icon.svg',
+  './', './index.html', './catalog-v11.js', './vendor/fflate-0.8.2.js', './manifest.webmanifest', './icon.svg',
   './icon-192.png', './icon-512.png', './cover-salmos.png', './cover-hinos.png', './cover-adoracao.png', './youtube-louvores.html', './style.css?v=06',
   './player-v06.js', './config.js?v=06', './release-06.html', './stream-07.html',
   './louvores-08.html'
