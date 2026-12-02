@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111b27">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Acredite Music">
+<title>Acredite Music</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icon.svg">
+<link rel="stylesheet" href="./style.css">
+<script src="./app.js" defer></script>
+</head>
+<body>
+<header><div class="brand"><img src="./icon.svg" width="44" height="44" alt=""><div><span class="eyebrow">ACREDITE</span><h1>Music</h1></div></div><button id="install" class="subtle">Como instalar</button></header>
+<main>
+<section class="hero"><p class="eyebrow">SEU ESPAÇO DE MÚSICA</p><h2>Só você e o som.</h2><p>Encontre novas faixas, ouça sua biblioteca e leve sua música com você.</p><button id="test" class="primary">▶ Testar áudio</button><small>Teste primeiro com a tela bloqueada.</small></section>
+<form id="search" role="search"><label class="sr" for="query">Buscar músicas ou artistas</label><input id="query" placeholder="Música, artista ou álbum" type="search" autocomplete="off" enterkeyhint="search"><button class="primary" type="submit">Buscar</button></form>
+<nav aria-label="Biblioteca"><button data-view="discover" class="active">Descobrir</button><button data-view="favorites">Favoritos</button><button data-view="library">Minha música</button><button data-view="queue">Fila</button></nav>
+<section id="libraryActions" hidden><div class="panel"><h3>Adicione sua música</h3><p>Arquivos de áudio ficam salvos somente neste aparelho.</p><label class="file-button">Importar arquivos<input id="files" type="file" accept="audio/*,.mp3,.m4a,.wav,.aac,.flac,.ogg" multiple></label><form id="urlForm"><label for="directUrl">Ou adicione um link direto de áudio HTTPS</label><input id="directUrl" type="url" placeholder="https://…/musica.mp3" required><input id="directTitle" placeholder="Nome da faixa (opcional)"><button type="submit" class="subtle">Adicionar link</button></form></div></section>
+<div class="section-title"><h2 id="sectionTitle">Em destaque</h2><span id="count"></span></div>
+<p id="status" role="status" aria-live="polite">Carregando catálogo…</p>
+<div id="tracks" class="tracks"></div>
+</main>
+<aside id="player" aria-label="Reprodutor">
+<div class="now"><div id="cover" class="cover">♫</div><div class="now-copy"><strong id="nowTitle">Nenhuma faixa selecionada</strong><span id="nowArtist">Escolha uma música para começar</span></div><button id="heart" class="icon" aria-label="Favoritar">♡</button></div>
+<div class="timeline"><span id="elapsed">0:00</span><input type="range" id="progress" min="0" max="1000" value="0" aria-label="Posição da música"><span id="duration">0:00</span></div>
+<div class="controls"><button id="shuffle" aria-label="Alternar modo aleatório" class="icon small">⇄</button><button id="prev" aria-label="Faixa anterior" class="icon">⏮</button><button id="play" aria-label="Reproduzir" class="play">▶</button><button id="next" aria-label="Próxima faixa" class="icon">⏭</button><button id="repeat" aria-label="Repetir faixa" class="icon small">↻</button></div>
+<audio id="audio" preload="metadata" playsinline></audio>
+</aside>
+<dialog id="installDialog"><h2>Instale no iPhone</h2><p>Abra esta página no Safari. Toque em Compartilhar, depois em Adicionar à Tela de Início. Não precisa de App Store.</p><p>Para testar, reproduza uma faixa, bloqueie a tela e confira os controles. A reprodução em segundo plano depende do iOS.</p><form method="dialog"><button class="primary">Entendi</button></form></dialog>
+</body>
+</html>
