@@ -1,4 +1,4 @@
-const CACHE = 'acredite-music-v1.1.0';
+const CACHE = 'acredite-music-v1.1.1';
 const ROOT = new URL(self.registration.scope);
 const CORE = [
   './', './index.html', './catalog-v11.js', './vendor/fflate-0.8.2.js', './manifest.webmanifest', './icon.svg',

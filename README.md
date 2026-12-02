@@ -45,3 +45,7 @@ A importação aceita vários arquivos e ZIPs com entradas armazenadas ou compri
 O service worker prepara uma versão completa da interface, remove caches antigos do Acredite Music e busca a página atualizada em novos acessos online. Enquanto o aplicativo está aberto, **Atualizar** fica disponível após a troca do service worker. A página só recarrega ao tocar no botão ou ao abrir novamente. Streaming e requisições de faixa de bytes passam direto para a fonte.
 
 Execute \`npm test\` para conferir a integridade do catálogo, a versão e os arquivos essenciais da PWA. Em um iPhone físico, instale pelo Safari e valide reprodução com a tela bloqueada, controles de mídia, pausa e retomada, avanço automático e áudio local em modo avião.
+
+## v1.1.1 — Acesso ao catálogo MP3
+
+**Ouvir catálogo MP3** inicia os louvores diretamente no player nativo. A seção de vídeos mantém o player incorporado e oferece links diretos para o YouTube. No iPhone, a reprodução em segundo plano dos vídeos é um recurso do aplicativo oficial com YouTube Premium. [Ajuda do YouTube para iPhone e iPad](https://support.google.com/youtube/answer/7437614?co=GENIE.Platform%3DiOS&hl=pt-419)
