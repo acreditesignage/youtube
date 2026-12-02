@@ -56,14 +56,15 @@ select{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(
 
 </head>
 <body>
-<header><div class="brand"><img src="./icon.svg" width="44" height="44" alt=""><div><span class="eyebrow">ACREDITE</span><h1>Music <small id="appVersion" style="font-size:10px;letter-spacing:0;color:var(--muted);font-weight:500">v1.1.0</small></h1></div></div><div class="header-actions"><button id="update" class="subtle" hidden>Atualizar</button><button id="install" class="subtle">Instalar</button></div></header>
+<header><div class="brand"><img src="./icon.svg" width="44" height="44" alt=""><div><span class="eyebrow">ACREDITE</span><h1>Music <small id="appVersion" style="font-size:10px;letter-spacing:0;color:var(--muted);font-weight:500">v1.1.1</small></h1></div></div><div class="header-actions"><button id="update" class="subtle" hidden>Atualizar</button><button id="install" class="subtle">Instalar</button></div></header>
 <div id="bootLoader" class="boot-loader" role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span><span>Preparando seu espaço de adoração…</span></div>
 <main>
 <section class="hero">
   <h2>Um momento de louvor</h2>
   <p id="catalogSummary"></p>
   <div class="hero-actions">
-    <a href="./youtube-louvores.html" class="primary">Louvores no YouTube</a>
+    <button id="playCatalog" class="primary">Ouvir catálogo MP3</button>
+    <a href="./youtube-louvores.html" class="subtle">Vídeos no YouTube</a>
     <button id="radioLive" class="subtle">Rádio Gospel ao vivo</button>
     <button id="test" class="subtle">Testar áudio</button>
   </div>
@@ -165,7 +166,7 @@ let buffering=false,bufferTimer=null,playerMessage='',playerError=false,pendingS
 let streamAbort=null;
 const failedTracks=new Set();
 const MAX_CONSECUTIVE_FAILURES=5;
-const resolvedStreams=new Map();let recoveringLate=false;const VERSION='1.1.0';
+const resolvedStreams=new Map();let recoveringLate=false;const VERSION='1.1.1';
 function validAudioURL(value){try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null}catch{return null}}
 function streamEndpoint(t){const u=new URL(API+'/tracks/'+encodeURIComponent(t.trackId)+'/stream',location.origin);u.searchParams.set('app_name',APP);return u}
 function streamCacheGet(t){const hit=resolvedStreams.get(t.trackId);return hit&&Date.now()-hit.at<120000?hit.url:null}
@@ -584,6 +585,11 @@ async function importAudioBatch(files){
 $('files').onchange=async e=>{const input=e.target;if(input.disabled)return;const files=Array.from(input.files||[]);input.value='';if(!files.length)return;if(!$('rightsCheck').checked){showImport('Confirme que você tem autorização para importar as gravações.');return}input.disabled=true;showImport('Preparando '+files.length+' arquivo(s)…');try{const result=await importAudioBatch(files);await reloadLocal();setView('library');showImport(result.added+' adicionados · '+result.duplicates+' repetidos ignorados · '+result.failed+' falhas'+(result.lastError?' · '+result.lastError:''));}catch(err){showImport('Não foi possível importar: '+err.message)}finally{input.disabled=false}};
 
 $('urlForm').onsubmit=e=>{e.preventDefault();try{const u=new URL($('directUrl').value);if(u.protocol!=='https:'||u.username||u.password)throw Error();const t={id:'link:'+u.href,title:$('directTitle').value.trim()||decodeURIComponent(u.pathname.split('/').pop()||'Áudio online'),artist:'Áudio online',source:'link',url:u.href};links=links.filter(l=>l.id!==t.id);links.push(t);save('am-links',links);e.target.reset();setView('library')}catch{setNotice('Informe um link HTTPS direto para um arquivo de áudio.')}};
+
+$('playCatalog').onclick=()=>{
+  queue=[...WORSHIP_LIBRARY];
+  playTrack(queue[0]);
+};
 
 let installPrompt;
 window.addEventListener('beforeinstallprompt',event=>{
