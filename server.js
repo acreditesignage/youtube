@@ -1,0 +1,42 @@
+'use strict';
+const http = require('node:http');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const PORT = Number(process.env.PORT || 3000);
+const BASE = 'https://api.audius.co/v1';
+const files = new Map([['/','index.html'],['/index.html','index.html'],['/style.css','style.css'],['/app.js','app.js'],['/icon.svg','icon.svg'],['/manifest.webmanifest','manifest.webmanifest'],['/sw.js','sw.js']]);
+const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'};
+const cache=new Map();
+function json(res,status,data){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(data))}
+async function provider(kind,q,limit){
+  const u=new URL(BASE+'/tracks/'+kind);u.searchParams.set('limit',String(limit));u.searchParams.set('app_name','AcrediteMusic');if(q)u.searchParams.set('query',q);
+  const key=u.href,old=cache.get(key);if(old&&Date.now()-old.at<30000)return old.data;
+  const headers={Accept:'application/json'};if(process.env.AUDIUS_API_KEY)headers['x-api-key']=process.env.AUDIUS_API_KEY;
+  const upstream=await fetch(u,{headers,signal:AbortSignal.timeout(10000)});
+  if(!upstream.ok)throw new Error('Provedor indisponível: '+upstream.status);
+  const body=await upstream.json();
+  const data={data:(Array.isArray(body.data)?body.data:[]).filter(t=>t.id&&t.is_streamable!==false).map(t=>({id:t.id,title:t.title,user:{name:t.user?.name},artwork:t.artwork,duration:t.duration,is_streamable:t.is_streamable}))};
+  if(cache.size>=100)cache.delete(cache.keys().next().value);
+  cache.set(key,{at:Date.now(),data});return data;
+}
+async function handler(req,res){
+  if(!['GET','HEAD'].includes(req.method)){res.setHeader('Allow','GET, HEAD');return json(res,405,{error:'Método não permitido'})}
+  let u;try{u=new URL(req.url,'http://localhost')}catch{return json(res,400,{error:'URL inválida'})}
+  try{
+    if(u.pathname==='/api/health')return json(res,200,{status:'ok',service:'Acredite Music',provider:'Audius'});
+    if(u.pathname==='/api/tracks/search'||u.pathname==='/api/tracks/trending'){
+      const search=u.pathname.endsWith('/search'),q=(u.searchParams.get('query')||'').trim();
+      if(search&&(!q||q.length>160))return json(res,400,{error:'Informe uma busca de até 160 caracteres'});
+      const limit=Math.min(50,Math.max(1,Number.parseInt(u.searchParams.get('limit')||'30',10)||30));
+      return json(res,200,await provider(search?'search':'trending',q,limit));
+    }
+    const m=u.pathname.match(/^\/api\/tracks\/([a-zA-Z0-9_-]{1,100})\/stream$/);
+    if(m){const target=new URL(BASE+'/tracks/'+encodeURIComponent(m[1])+'/stream');target.searchParams.set('app_name','AcrediteMusic');res.writeHead(302,{Location:target.href,'Cache-Control':'no-store'});return res.end()}
+    if(u.pathname==='/config.js'){res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-cache'});return res.end('window.ACREDITE_API_BASE = "/api";')}
+    const file=files.get(u.pathname);
+    if(!file)return json(res,404,{error:'Não encontrado'});
+    const body=await fs.readFile(path.join(__dirname,file));
+    res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff','Content-Length':body.length});return res.end(req.method==='HEAD'?undefined:body);
+  }catch(e){console.error(e.message);return json(res,502,{error:'Serviço de catálogo indisponível no momento'})}
+}
+const server=http.createServer(handler);server.listen(PORT,'0.0.0.0',()=>console.log('Acredite Music na porta '+server.address().port));
