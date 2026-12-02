@@ -7,15 +7,19 @@ const BASE = 'https://api.audius.co/v1';
 const files = new Map([['/','index.html'],['/index.html','index.html'],['/style.css','style.css'],['/app.js','app.js'],['/icon.svg','icon.svg'],['/manifest.webmanifest','manifest.webmanifest'],['/sw.js','sw.js']]);
 const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'};
 const cache=new Map();
+function worshipText(value){return (Array.isArray(value)?value.join(' '):String(value??'')).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()}
+function isWorship(t){const text=worshipText([t.genre,t.tags,t.title,t.description,t.user?.name,t.artist].filter(Boolean).join(' '));if(/\b(?:non[- ]?christian|anti[- ]?christian|satanic|parody|parodia)\b/.test(text))return false;return /\b(?:gospel|worship|christian|cristaos?|cristas?|louvores?|adoracao|harpa crista|jesus cristo|christian hymns?|praise and worship|musica crista|hinos? cristaos?|cantor cristao)\b/.test(text)}
+function eligible(t){return !!t?.id&&t.is_streamable!==false&&!t.is_purchaseable&&!t.is_premium&&isWorship(t)}
+
 function json(res,status,data){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(data))}
 async function provider(kind,q,limit){
-  const u=new URL(BASE+'/tracks/'+kind);u.searchParams.set('limit',String(limit));u.searchParams.set('app_name','AcrediteMusic');if(q)u.searchParams.set('query',q);
+  const u=new URL(BASE+'/tracks/search');u.searchParams.set('limit',String(limit));u.searchParams.set('app_name','AcrediteMusic');u.searchParams.set('query',q||'louvor');u.searchParams.set('includePurchaseable','false');
   const key=u.href,old=cache.get(key);if(old&&Date.now()-old.at<30000)return old.data;
   const headers={Accept:'application/json'};if(process.env.AUDIUS_API_KEY)headers['x-api-key']=process.env.AUDIUS_API_KEY;
   const upstream=await fetch(u,{headers,signal:AbortSignal.timeout(10000)});
   if(!upstream.ok)throw new Error('Provedor indisponível: '+upstream.status);
   const body=await upstream.json();
-  const data={data:(Array.isArray(body.data)?body.data:[]).filter(t=>t.id&&t.is_streamable!==false).map(t=>({id:t.id,title:t.title,user:{name:t.user?.name},artwork:t.artwork,duration:t.duration,is_streamable:t.is_streamable}))};
+  const data={data:(Array.isArray(body.data)?body.data:[]).filter(eligible).map(t=>({id:t.id,title:t.title,user:{name:t.user?.name},artwork:t.artwork,duration:t.duration,is_streamable:t.is_streamable,genre:t.genre,tags:t.tags,description:t.description}))};
   if(cache.size>=100)cache.delete(cache.keys().next().value);
   cache.set(key,{at:Date.now(),data});return data;
 }
