@@ -9,11 +9,13 @@ const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8'
 const cache=new Map();
 function worshipText(value){return (Array.isArray(value)?value.join(' '):String(value??'')).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()}
 function isWorship(t){const text=worshipText([t.genre,t.tags,t.title,t.description,t.user?.name,t.artist].filter(Boolean).join(' '));if(/\b(?:non[- ]?christian|anti[- ]?christian|satanic|parody|parodia)\b/.test(text))return false;return /\b(?:gospel|worship|christian|cristaos?|cristas?|louvores?|adoracao|harpa crista|jesus cristo|christian hymns?|praise and worship|musica crista|hinos? cristaos?|cantor cristao)\b/.test(text)}
-function eligible(t){return !!t?.id&&t.is_streamable!==false&&!t.is_purchaseable&&!t.is_premium&&isWorship(t)}
+function freelyStreamable(t){return !!t?.id&&t.is_streamable!==false&&t.is_streamable!=='false'&&t.is_available!==false&&!t.is_delete&&!t.is_scheduled_release&&!t.is_unlisted&&!t.is_purchaseable&&!t.is_premium&&!t.is_stream_gated&&!(Array.isArray(t.allowed_api_keys)&&t.allowed_api_keys.length)&&!(t.stream_conditions&&Object.keys(t.stream_conditions).length)&&t.access?.stream!==false}
+function eligible(t){return freelyStreamable(t)&&isWorship(t)}
+
 
 function json(res,status,data){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(data))}
 async function provider(kind,q,limit){
-  const u=new URL(BASE+'/tracks/search');u.searchParams.set('limit',String(limit));u.searchParams.set('app_name','AcrediteMusic');u.searchParams.set('query',q||'louvor');u.searchParams.set('includePurchaseable','false');
+  const u=new URL(BASE+'/tracks/search');u.searchParams.set('limit',String(limit));u.searchParams.set('app_name','AcrediteMusic');u.searchParams.set('query',q||'louvor');u.searchParams.set('includePurchaseable','false');u.searchParams.set('gate_condition','ungated');
   const key=u.href,old=cache.get(key);if(old&&Date.now()-old.at<30000)return old.data;
   const headers={Accept:'application/json'};if(process.env.AUDIUS_API_KEY)headers['x-api-key']=process.env.AUDIUS_API_KEY;
   const upstream=await fetch(u,{headers,signal:AbortSignal.timeout(10000)});
@@ -35,7 +37,7 @@ async function handler(req,res){
       return json(res,200,await provider(search?'search':'trending',q,limit));
     }
     const m=u.pathname.match(/^\/api\/tracks\/([a-zA-Z0-9_-]{1,100})\/stream$/);
-    if(m){const target=new URL(BASE+'/tracks/'+encodeURIComponent(m[1])+'/stream');target.searchParams.set('app_name','AcrediteMusic');res.writeHead(302,{Location:target.href,'Cache-Control':'no-store'});return res.end()}
+    if(m){const target=new URL(BASE+'/tracks/'+encodeURIComponent(m[1])+'/stream');target.searchParams.set('app_name','AcrediteMusic');if(u.searchParams.get('no_redirect')==='true'){target.searchParams.set('no_redirect','true');const upstream=await fetch(target,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(7000)});const result=await upstream.json();return json(res,upstream.status,result)}res.writeHead(302,{Location:target.href,'Cache-Control':'no-store'});return res.end()}
     if(u.pathname==='/config.js'){res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-cache'});return res.end('window.ACREDITE_API_BASE = "/api";')}
     const file=files.get(u.pathname);
     if(!file)return json(res,404,{error:'Não encontrado'});
