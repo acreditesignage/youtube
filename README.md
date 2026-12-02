@@ -18,3 +18,6 @@ Loader inicial não bloqueante; skeletons durante a busca e troca de categoria; 
 
 ## v0.7 — Catálogo independente de hinos
 266 gravações instrumentais identificadas no manifesto publicado em https://publicdomainaudiobibles.com/content/mp3/Hymns/chapters.json. O publicador AudioTreasure declara essas gravações em domínio público: https://publicdomainaudiobibles.com/Hymns.html. Catálogo local estático, busca em português para hinos selecionados, MP3 direto por HTTPS do servidor do publicador, favoritos, fila, rádio e biblioteca de arquivos locais. O áudio não foi copiado nem hospedado no GitHub. O catálogo Audius permanece experimental. Página isolada stream-07.html e index.html com script e CSS incorporados; cache v8. Nenhum novo serviço de hospedagem provisionado.
+
+## v0.8 — Louvores cantados em português
+14 salmos cantados da Comissão Brasileira de Salmodia (CC0 1.0, https://salterio.com.br/), com links MP3 oficiais e créditos. Catálogo de 280 faixas (266 instrumentais + 14 cantadas), categoria vocal e filtro instrumental. A função de reprodução permanece idêntica à v0.7 validada no iPhone. As gravações continuam hospedadas em seus publicadores. O catálogo de artistas contemporâneos ainda é experimental.
