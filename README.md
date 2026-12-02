@@ -9,3 +9,6 @@ Use Testar áudio (amostra original gerada localmente), bloqueie a tela, teste p
 
 ## API própria opcional
 Node.js 20+ (sem dependências): `npm start`. O servidor fornece a interface, `GET /api/health`, `GET /api/tracks/search?query=...`, `GET /api/tracks/trending` e `GET /api/tracks/:id/stream` (redirecionamento ao fluxo autorizado do provedor). Se necessário, configure `AUDIUS_API_KEY` no servidor, nunca no código público. No GitHub Pages, `config.js` usa a API pública diretamente; o backend requer hospedagem Node e não roda no Pages. Nenhum serviço pago foi provisionado.
+
+## Catálogo de louvores (v0.2)
+A descoberta e a busca usam consultas gospel, louvor e worship e filtram os resultados pelos metadados cristãos declarados pelo provedor. A classificação é conservadora, mas não constitui revisão humana da letra. Conteúdo pago e não reproduzível é excluído. A biblioteca de arquivos e links é curada pelo usuário. Favoritos antigos não são apagados; os sem identificação cristã ficam fora da lista. O teste de áudio e a lógica do player são preservados. O servidor opcional também filtra a busca e não usa tendências genéricas.
