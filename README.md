@@ -12,3 +12,6 @@ Node.js 20+ (sem dependências): `npm start`. O servidor fornece a interface, `G
 
 ## Catálogo de louvores (v0.2)
 A descoberta e a busca usam consultas gospel, louvor e worship e filtram os resultados pelos metadados cristãos declarados pelo provedor. A classificação é conservadora, mas não constitui revisão humana da letra. Conteúdo pago e não reproduzível é excluído. A biblioteca de arquivos e links é curada pelo usuário. Favoritos antigos não são apagados; os sem identificação cristã ficam fora da lista. O teste de áudio e a lógica do player são preservados. O servidor opcional também filtra a busca e não usa tendências genéricas.
+
+## v0.3 — Indicadores de carregamento
+Loader inicial não bloqueante; skeletons durante a busca e troca de categoria; spinner e mensagem do player durante início da reprodução e buffering. Os indicadores refletem eventos reais do áudio, podem ser cancelados e têm feedback de demora/erro. Suporte a prefers-reduced-motion. A reprodução em segundo plano usa a mesma estrutura HTML5 e Media Session; precisa ser retestada no iPhone após a publicação.
