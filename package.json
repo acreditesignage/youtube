@@ -1,12 +1,13 @@
 {
   "name": "acredite-music",
-  "version": "0.1.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Player pessoal de audio",
   "engines": {
     "node": ">=20"
   },
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node --test"
   }
 }
