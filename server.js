@@ -21,7 +21,7 @@ async function provider(kind,q,limit){
   const upstream=await fetch(u,{headers,signal:AbortSignal.timeout(10000)});
   if(!upstream.ok)throw new Error('Provedor indisponível: '+upstream.status);
   const body=await upstream.json();
-  const data={data:(Array.isArray(body.data)?body.data:[]).filter(eligible).map(t=>({id:t.id,title:t.title,user:{name:t.user?.name},artwork:t.artwork,duration:t.duration,is_streamable:t.is_streamable,genre:t.genre,tags:t.tags,description:t.description}))};
+  const data={data:(Array.isArray(body.data)?body.data:[]).filter(eligible).map(t=>({id:t.id,title:t.title,user:{name:t.user?.name},artwork:t.artwork,duration:t.duration,is_streamable:t.is_streamable,genre:t.genre,tags:t.tags,description:t.description,stream:t.stream,access:t.access}))};
   if(cache.size>=100)cache.delete(cache.keys().next().value);
   cache.set(key,{at:Date.now(),data});return data;
 }
